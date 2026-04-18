@@ -14,7 +14,8 @@ The system has three core flows:
 ## Quick Start
 
 ### Prerequisites
-- **Python**: 3.11+ required
+- **Python**: 3.12+ (managed via `.python-version`)
+- **uv**: [Install from docs.astral.sh/uv](https://docs.astral.sh/uv/) — fast Rust-based Python package manager
 - **Redis**: `brew install redis` (Mac) or `apt-get install redis` (Linux)
 - **Ollama**: [Install from ollama.ai](https://ollama.ai)
 
@@ -24,16 +25,18 @@ The system has three core flows:
 git clone https://github.com/movie-recommender-agent.git
 cd movie-recommender-agent
 
-# 2. Setup Python environment
-python3.11 -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+# 2. Install dependencies (creates .venv automatically)
+uv sync
 
-# 3. Download LLM model
+# 3. Configure environment
+cp .env.example .env
+# Edit .env with your settings
+
+# 4. Download LLM model
 ollama pull llama3.2
 
-# 4. Ingest data (one-time, ~2 minutes)
-python -m data_ingestion_scripts.run_data_ingestion
+# 5. Ingest data (one-time, ~2 minutes)
+uv run movie-agent-ingest
 ```
 
 ### Running the System
@@ -49,14 +52,19 @@ ollama serve
 
 **Terminal 3: Start MCP Server**
 ```bash
-python -m mcp_server.server
+uv run movie-agent-mcp
 # Verify: http://localhost:8765/health
 ```
 
 **Terminal 4: Start API**
 ```bash
-uvicorn api.api:app --reload --host 0.0.0.0 --port 8000
+uv run movie-agent-api
 # API Docs: http://localhost:8000/docs
+```
+
+**Interactive CLI** (optional):
+```bash
+uv run movie-agent-cli
 ```
 
 ---
@@ -481,14 +489,14 @@ Split into two parallel paths:
 ```
 
 ### Configuration
-Edit `config/settings.py`:
+Edit `src/movie_agent/config/settings.py`:
 - **CSV locations**: `MOVIES_CSV`, `CREDITS_CSV`
 - **Database paths**: `SQLITE_DB`, `VECTOR_DB_PATH`
 - **Embedding model**: `sentence-transformers/all-MiniLM-L6-v2`
 
 ### Run Ingestion
 ```bash
-python -m data_ingestion_scripts.run_data_ingestion
+uv run movie-agent-ingest
 ```
 
 **Output**:
@@ -505,22 +513,80 @@ python -m data_ingestion_scripts.run_data_ingestion
 
 ### Run All Tests
 ```bash
-python -m pytest tests/ -v --cov=. --cov-report=html
+uv run pytest tests/ -v
+```
+
+### Run with Coverage
+```bash
+uv run pytest tests/ -v --cov=src
 ```
 
 ### Run Specific Test Suites
 ```bash
 # Data ingestion only
-python -m pytest tests/test_ingestion.py -v
+uv run pytest tests/test_ingestion.py -v
 
 # MCP server tools
-python -m pytest tests/test_mcp_server.py -v
+uv run pytest tests/test_mcp_server.py -v
 
-# Movie Agent 
-python -m pytest tests/test_movie_agent.py -v
+# Movie Agent
+uv run pytest tests/test_movie_agent.py -v
 
 # API endpoints
-python -m pytest tests/test_api.py -v
+uv run pytest tests/test_api.py -v
+```
+
+### Linting
+```bash
+uv run ruff check src/ tests/
+uv run ruff format src/ tests/
+```
+
+---
+
+## Project Structure
+
+```
+movie-recommender-agent/
+├── pyproject.toml              # Dependencies & project config
+├── uv.lock                     # Locked dependencies
+├── .python-version             # Python 3.12
+├── .env.example                # Environment variables template
+├── src/
+│   └── movie_agent/            # Installable package
+│       ├── config/settings.py  # Centralized configuration
+│       ├── logging/logger.py   # Logging setup
+│       ├── api/                # FastAPI REST API
+│       │   ├── app.py          # Application & lifespan
+│       │   ├── schemas.py      # Pydantic models
+│       │   ├── routes/         # Endpoint handlers
+│       │   ├── db.py           # User/chat SQLite
+│       │   ├── cache.py        # Redis session cache
+│       │   └── metrics.py      # Prometheus instrumentation
+│       ├── agent/              # LLM Agent
+│       │   ├── agent.py        # MovieAgent (ReAct pattern)
+│       │   ├── middleware.py   # Tool call sanitization
+│       │   ├── prompts.py      # System prompt
+│       │   └── cli.py          # Interactive CLI
+│       ├── tools/              # MCP Server & tools
+│       │   ├── server.py       # FastMCP HTTP server
+│       │   ├── sql_tool.py     # SQL query tool
+│       │   ├── vector_tool.py  # Vector search tool
+│       │   ├── handlers/       # Business logic
+│       │   ├── database/       # DB clients + LRU cache
+│       │   └── utils/          # Validators
+│       ├── ingestion/          # Data pipeline
+│       │   ├── pipeline.py     # Orchestrator
+│       │   ├── csv_reader.py   # TMDB CSV reader
+│       │   ├── data_processor.py
+│       │   ├── sql_builder.py  # SQLite schema builder
+│       │   └── vector_builder.py # FAISS HNSW builder
+│       └── graph/              # Multi-agent graph (coming soon)
+├── data/
+│   └── raw/tmdb_5000.zip       # Source dataset
+├── scripts/
+│   └── ingest.py               # Ingestion entry point
+└── tests/                      # pytest test suite
 ```
 
 ---
@@ -551,12 +617,12 @@ ollama pull llama3.2
 lsof -i :8000
 kill -9 <PID>
 
-# Or change port in config/settings.py
+# Or change port in src/movie_agent/config/settings.py
 ```
 
 ### Data ingestion fails
 - Ensure CSV files exist in `data/raw/`
-- Check file paths in `config/settings.py`
+- Check file paths in `src/movie_agent/config/settings.py`
 - Verify `data/processed/` directory is writable
 
 ---
@@ -579,4 +645,4 @@ kill -9 <PID>
 - **Framework**: FastAPI, LangChain, LangGraph
 - **Databases**: SQLite, FAISS
 - **Caching**: Redis
-- **Testing**: pytest
+- **Tooling**: uv, ruff, pytest

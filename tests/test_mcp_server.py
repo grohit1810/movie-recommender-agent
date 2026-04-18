@@ -8,9 +8,10 @@ Run:
 """
 
 import pytest
-from mcp_server.database.sqlite_client import SQLiteClient
-from mcp_server.database.vector_client import VectorDBClient
-from config.settings import SQLITE_DB, VECTOR_DB_CONFIG
+
+from movie_agent.config.settings import SQLITE_DB, VECTOR_DB_CONFIG
+from movie_agent.tools.database.sqlite_client import SQLiteClient
+from movie_agent.tools.database.vector_client import VectorDBClient
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +26,7 @@ def vector_client():
     return VectorDBClient(
         VECTOR_DB_CONFIG["index_path"],
         VECTOR_DB_CONFIG["meta_path"],
-        VECTOR_DB_CONFIG["embedding_model"]
+        VECTOR_DB_CONFIG["embedding_model"],
     )
 
 
@@ -46,7 +47,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         assert len(results) <= 10
@@ -67,7 +68,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         assert len(results) <= 10
@@ -85,7 +86,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         if results:
@@ -104,7 +105,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="year",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         if results:
@@ -126,7 +127,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         if results:
@@ -147,7 +148,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         if results:
@@ -166,7 +167,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         if results:
@@ -186,7 +187,7 @@ class TestSQLQueries:
             limit=5,
             offset=0,
             order_by="rating",
-            order_dir="DESC"
+            order_dir="DESC",
         )
         assert isinstance(results, list)
         assert len(results) <= 5
@@ -204,7 +205,7 @@ class TestSQLQueries:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         page2 = await sql_client.query_movies(
             genre="Action",
@@ -217,12 +218,12 @@ class TestSQLQueries:
             limit=5,
             offset=5,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
 
         assert isinstance(page1, list)
         assert isinstance(page2, list)
-        
+
         # Pages should be different if there are enough results
         if len(page1) == 5 and len(page2) > 0:
             assert page1[0]["title"] != page2[0]["title"]
@@ -240,10 +241,10 @@ class TestSQLQueries:
             limit=5,
             offset=0,
             order_by="rating",
-            order_dir="DESC"
+            order_dir="DESC",
         )
         assert isinstance(results, list)
-        
+
         # Check ratings are in descending order
         if len(results) >= 2:
             ratings = [r.get("rating", 0) for r in results]
@@ -262,7 +263,7 @@ class TestSQLQueries:
             limit=10,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
         assert len(results) == 0
@@ -280,7 +281,7 @@ class TestSQLQueries:
             limit=3,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert len(results) <= 3
 
@@ -291,12 +292,11 @@ class TestVectorSearch:
     def test_basic_semantic_search(self, vector_client):
         """Test basic semantic search."""
         results = vector_client.search(
-            query_text="someone comes back to life",
-            top_k=10
+            query_text="someone comes back to life", top_k=10
         )
         assert isinstance(results, list)
         assert len(results) <= 10
-        
+
         # Results are tuples: (metadata_dict, similarity_score)
         for result in results:
             assert isinstance(result, tuple)
@@ -308,8 +308,7 @@ class TestVectorSearch:
     def test_theme_search(self, vector_client):
         """Test thematic search."""
         results = vector_client.search(
-            query_text="redemption and second chances",
-            top_k=10
+            query_text="redemption and second chances", top_k=10
         )
         assert isinstance(results, list)
         assert len(results) <= 10
@@ -317,8 +316,7 @@ class TestVectorSearch:
     def test_plot_description_search(self, vector_client):
         """Test plot-based search."""
         results = vector_client.search(
-            query_text="a heist where things go wrong",
-            top_k=10
+            query_text="a heist where things go wrong", top_k=10
         )
         assert isinstance(results, list)
         assert len(results) <= 10
@@ -326,8 +324,7 @@ class TestVectorSearch:
     def test_emotional_vibe_search(self, vector_client):
         """Test emotional concept search."""
         results = vector_client.search(
-            query_text="dark and gritty crime story",
-            top_k=10
+            query_text="dark and gritty crime story", top_k=10
         )
         assert isinstance(results, list)
         assert len(results) <= 10
@@ -335,19 +332,15 @@ class TestVectorSearch:
     def test_action_scene_search(self, vector_client):
         """Test action-specific search."""
         results = vector_client.search(
-            query_text="intense car chases and explosions",
-            top_k=10
+            query_text="intense car chases and explosions", top_k=10
         )
         assert isinstance(results, list)
         assert len(results) <= 10
 
     def test_similarity_score_range(self, vector_client):
         """Test similarity scores are in valid range."""
-        results = vector_client.search(
-            query_text="space exploration",
-            top_k=10
-        )
-        for metadata, score in results:
+        results = vector_client.search(query_text="space exploration", top_k=10)
+        for _metadata, score in results:
             # Similarity scores should be between 0 and 1
             assert 0 <= score <= 1
 
@@ -355,32 +348,25 @@ class TestVectorSearch:
         """Test different top_k values."""
         results_5 = vector_client.search(query_text="love story", top_k=5)
         results_10 = vector_client.search(query_text="love story", top_k=10)
-        
+
         assert len(results_5) <= 5
         assert len(results_10) <= 10
 
     def test_very_specific_query(self, vector_client):
         """Test highly specific query."""
         results = vector_client.search(
-            query_text="artificial intelligence becomes sentient",
-            top_k=10
+            query_text="artificial intelligence becomes sentient", top_k=10
         )
         assert isinstance(results, list)
 
     def test_emotional_concept(self, vector_client):
         """Test abstract emotional concepts."""
-        results = vector_client.search(
-            query_text="loss and grief",
-            top_k=10
-        )
+        results = vector_client.search(query_text="loss and grief", top_k=10)
         assert isinstance(results, list)
 
     def test_genre_theme_combo(self, vector_client):
         """Test genre + theme combination."""
-        results = vector_client.search(
-            query_text="sci-fi comedy with aliens",
-            top_k=10
-        )
+        results = vector_client.search(query_text="sci-fi comedy with aliens", top_k=10)
         assert isinstance(results, list)
 
 
@@ -402,9 +388,9 @@ class TestCaching:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
-        
+
         # Second identical query (should be cache hit)
         results2 = await sql_client.query_movies(
             genre="Drama",
@@ -417,16 +403,16 @@ class TestCaching:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
-        
+
         assert results1 == results2
 
     def test_vector_cache_hit(self, vector_client):
         """Test vector search caching."""
         results1 = vector_client.search("action movie", top_k=5)
         results2 = vector_client.search("action movie", top_k=5)
-        
+
         # Should return identical results
         assert len(results1) == len(results2)
         if results1:
@@ -446,7 +432,7 @@ class TestCaching:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         results2 = await sql_client.query_movies(
             genre="Comedy",
@@ -459,9 +445,9 @@ class TestCaching:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
-        
+
         # Different genres should give different results
         if results1 and results2:
             assert results1 != results2
@@ -480,6 +466,6 @@ class TestCaching:
             limit=5,
             offset=0,
             order_by="title",
-            order_dir="ASC"
+            order_dir="ASC",
         )
         assert isinstance(results, list)
