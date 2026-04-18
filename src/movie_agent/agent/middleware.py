@@ -3,6 +3,10 @@ from __future__ import annotations
 from langchain.agents.middleware import wrap_tool_call
 from langchain_core.messages import ToolMessage
 
+from movie_agent.logging.logger import get_logger
+
+logger = get_logger(__name__)
+
 ALLOWED_ORDER_BY = {"year", "title", "rating", "popularity"}
 
 
@@ -71,10 +75,8 @@ async def log_tools(request, handler):
     """
     name = request.tool_call.get("name")
     args = request.tool_call.get("args")
-    print(f"[TOOL_START] name={name} args={args}")
+    logger.debug(f"[TOOL_START] name={name} args={args}")
     result = await handler(request)
     preview = str(result)
-    # if len(preview) > 800:
-    #     preview = preview[:800] + "…"
-    print(f"[TOOL_END] name={name} result={preview}")
+    logger.debug(f"[TOOL_END] name={name} result={preview}")
     return result

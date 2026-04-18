@@ -248,8 +248,11 @@ async def chat(request: ChatRequest):
 
     # Case 4: Both user_id and chat_id -> validate pair
     else:
-        assert request.user_id is not None, "user_id must be set in this branch"
-        assert request.chat_id is not None, "chat_id must be set in this branch"
+        if request.user_id is None or request.chat_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="user_id and chat_id are both required",
+            )
         user_id = request.user_id
         chat_id = request.chat_id
 

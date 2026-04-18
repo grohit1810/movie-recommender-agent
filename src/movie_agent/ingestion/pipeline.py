@@ -265,16 +265,16 @@ def extract_csv_files() -> bool:
 
     # Check if zip file exists
     if not zip_path.exists():
-        print(f"Error: Zip file not found at {zip_path}")
-        print("Please download the correct zip file from:")
-        print("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
+        logger.error(f"Zip file not found at {zip_path}")
+        logger.error("Please download the correct zip file from:")
+        logger.error("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
         return False
 
     # Validate it's a valid zip file
     if not zipfile.is_zipfile(zip_path):
-        print(f"Error: {zip_path} is not a valid zip file")
-        print("Please download the correct zip file from:")
-        print("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
+        logger.error(f"{zip_path} is not a valid zip file")
+        logger.error("Please download the correct zip file from:")
+        logger.error("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
         return False
 
     try:
@@ -291,14 +291,13 @@ def extract_csv_files() -> bool:
                     missing_files.append(required_file)
 
             if missing_files:
-                print(f"Error: Required files missing from zip: {missing_files}")
-                print("Files found in zip:", zip_contents)
-                print("\nPlease extract correct CSV files from:")
-                print("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
+                logger.error(f"Required files missing from zip: {missing_files}")
+                logger.error(f"Files found in zip: {zip_contents}")
+                logger.error("Please extract correct CSV files from:")
+                logger.error("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
                 return False
 
-            # Extract only the required CSV files
-            print(f"Extracting CSV files from {TMDB_ZIP_FILE_NAME}")
+            logger.info(f"Extracting CSV files from {TMDB_ZIP_FILE_NAME}")
             for required_file in REQUIRED_FILES:
                 # Find the file in zip (handle subdirectories)
                 matching_files = [f for f in zip_contents if f.endswith(required_file)]
@@ -313,15 +312,15 @@ def extract_csv_files() -> bool:
 
                     # Get file size
                     size_mb = target_path.stat().st_size / (1024 * 1024)
-                    print(f"  Extracted {required_file} ({size_mb:.2f} MB)")
+                    logger.info(f"Extracted {required_file} ({size_mb:.2f} MB)")
 
-            print(f"Successfully extracted all CSV files to {RAW_DATA_DIR}")
+            logger.info(f"Successfully extracted all CSV files to {RAW_DATA_DIR}")
             return True
 
     except Exception as e:
-        print(f"Error extracting files: {e}")
-        print("Please extract correct CSV files from:")
-        print("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
+        logger.error(f"Error extracting files: {e}")
+        logger.error("Please extract correct CSV files from:")
+        logger.error("https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata")
         return False
 
 
@@ -331,11 +330,10 @@ def main():
     extraction_success = extract_csv_files()
 
     if not extraction_success:
-        print("\nExtraction failed. Data ingestion execution aborted.")
+        logger.error("Extraction failed. Data ingestion execution aborted.")
         sys.exit(1)
 
-    # Only proceed if extraction was successful
-    print("\nStarting Data ingestion...")
+    logger.info("Starting data ingestion...")
     try:
         sql_pipeline = IngestionPipeline()
         sql_pipeline.run()
@@ -343,9 +341,9 @@ def main():
         vector_pipeline = VectorDBIngestionPipeline()
         vector_pipeline.run()
 
-        print("\nData ingestion completed successfully!")
+        logger.info("Data ingestion completed successfully!")
     except Exception as e:
-        print(f"\nData ingestion execution failed: {e}")
+        logger.error(f"Data ingestion execution failed: {e}")
         sys.exit(1)
 
 

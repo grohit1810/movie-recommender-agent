@@ -111,6 +111,13 @@ MCP_VECTOR_TOOL_CONFIG: MCPVectorToolConfigDict = {
     "default_cache_size": 128,
 }
 
+# Redis configuration
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+# API server configuration
+API_HOST = os.getenv("API_HOST", "0.0.0.0")
+API_PORT = int(os.getenv("API_PORT", "8000"))
+
 # LLM configuration
 LLM_CONFIG: LLMConfigDict = {
     "host": os.getenv("OLLAMA_HOST", "http://localhost:11434"),

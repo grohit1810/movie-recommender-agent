@@ -9,6 +9,7 @@ from enum import Enum, StrEnum
 
 import redis.asyncio as redis
 
+from movie_agent.config.settings import REDIS_URL
 from movie_agent.logging.logger import get_logger
 
 logger = get_logger(__name__)
@@ -48,9 +49,8 @@ async def init_redis() -> redis.Redis:
     global _redis_pool
 
     try:
-        _redis_pool = redis.ConnectionPool(
-            host="localhost",
-            port=6379,
+        _redis_pool = redis.ConnectionPool.from_url(
+            REDIS_URL,
             max_connections=10,
             decode_responses=True,
             socket_connect_timeout=5,

@@ -71,7 +71,7 @@ class MovieAgent:
     async def _load_mcp_tools(self) -> None:
         """Load tools from MCP server."""
         client = MultiServerMCPClient(
-            {"movies": {"transport": "http", "url": self.mcp_url}}
+            {"movies": {"transport": "streamable_http", "url": self.mcp_url}}
         )
         self._tools = await client.get_tools()
         logger.info(f"Loaded {len(self._tools)} tools from MCP server")
@@ -82,7 +82,8 @@ class MovieAgent:
         """Initialize the agent with tools and checkpointer."""
         if self._tools is None:
             await self._load_mcp_tools()
-        assert self._tools is not None, "MCP tools failed to load"
+        if self._tools is None:
+            raise RuntimeError("MCP tools failed to load")
 
         if self._saver is None:
             # Create the context manager
@@ -108,7 +109,8 @@ class MovieAgent:
         """Handle a single turn: use the existing agent, return assistant text."""
         if self._agent is None:
             await self._initialize_agent()
-        assert self._agent is not None, "Agent failed to initialize"
+        if self._agent is None:
+            raise RuntimeError("Agent failed to initialize")
 
         # Acquire lock for this specific thread to prevent concurrent modifications
         async with self._thread_locks[thread_id]:
@@ -140,7 +142,8 @@ class MovieAgent:
         """Read latest messages for a thread directly from the SQLite saver."""
         if self._saver is None:
             await self._initialize_agent()
-        assert self._saver is not None, "Saver failed to initialize"
+        if self._saver is None:
+            raise RuntimeError("Saver failed to initialize")
 
         # Reading can happen concurrently, but we still use the lock
         # to avoid reading while a write is in progress for the same thread

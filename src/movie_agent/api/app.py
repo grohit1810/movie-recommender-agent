@@ -15,7 +15,12 @@ from movie_agent.agent.agent import MovieAgent
 from movie_agent.api.cache import close_redis, init_redis
 from movie_agent.api.db import close_db, init_db
 from movie_agent.api.metrics import setup_metrics
-from movie_agent.config.settings import LLM_CONFIG, MCP_SERVER_CONFIG
+from movie_agent.config.settings import (
+    API_HOST,
+    API_PORT,
+    LLM_CONFIG,
+    MCP_SERVER_CONFIG,
+)
 from movie_agent.logging.logger import get_logger
 
 logger = get_logger(__name__)
@@ -141,7 +146,7 @@ async def root():
 
 
 def main():
-    uvicorn.run("movie_agent.api.app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("movie_agent.api.app:app", host=API_HOST, port=API_PORT, reload=True)
 
 
 if __name__ == "__main__":
